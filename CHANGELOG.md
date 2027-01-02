@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- fix: Accept an address literal as the domain in the idn-email format ([#1034](https://github.com/jsonrainbow/json-schema/pull/1034))
 - fix: Throw for a schema that is not an object, an array or a boolean ([#1008](https://github.com/jsonrainbow/json-schema/pull/1008))
 - fix: Apply the whole propertyNames schema and name the property in its error ([#987](https://github.com/jsonrainbow/json-schema/pull/987))
 - fix: Resolve dot segments and network-path references in $ref as RFC 3986 defines ([#1016](https://github.com/jsonrainbow/json-schema/pull/1016))
