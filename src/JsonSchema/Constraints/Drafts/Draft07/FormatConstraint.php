@@ -323,7 +323,7 @@ class FormatConstraint implements ConstraintInterface
             }
 
             // Katakana middle dot U+30FB
-            if (str_contains($label, "\u{30FB}") &&
+            if (strpos($label, "\u{30FB}") !== false &&
                 !preg_match('/[\x{30A0}-\x{30FF}]/u', $label)
             ) {
                 return false;
