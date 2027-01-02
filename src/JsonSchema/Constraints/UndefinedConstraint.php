@@ -161,35 +161,47 @@ class UndefinedConstraint extends Constraint
 
         // Verify disallowed items
         if (isset($schema->disallow)) {
-            $initErrors = $this->getErrors();
-
             $typeSchema = new \stdClass();
             $typeSchema->type = $schema->disallow;
-            $this->checkType($value, $typeSchema, $path);
 
-            // if no new errors were raised it must be a disallowed value
-            if (count($this->getErrors()) == count($initErrors)) {
+            $isDisallowed = $this->passes(function () use (&$value, $typeSchema, $path): void {
+                $this->checkType($value, $typeSchema, $path);
+            });
+            if ($isDisallowed) {
                 $this->addError(ConstraintError::DISALLOW(), $path);
-            } else {
-                $this->errors = $initErrors;
             }
         }
 
         if (isset($schema->not)) {
-            $initErrors = $this->getErrors();
-            $this->checkUndefined($value, $schema->not, $path, $i);
-
-            // if no new errors were raised then the instance validated against the "not" schema
-            if (count($this->getErrors()) == count($initErrors)) {
+            $matchesNot = $this->passes(function () use (&$value, $schema, $path, $i): void {
+                $this->checkUndefined($value, $schema->not, $path, $i);
+            });
+            if ($matchesNot) {
                 $this->addError(ConstraintError::NOT(), $path);
-            } else {
-                $this->errors = $initErrors;
             }
         }
 
         // Verify that dependencies are met
         if (isset($schema->dependencies) && $this->getTypeCheck()->isObject($value)) {
             $this->validateDependencies($value, $schema->dependencies, $path);
+        }
+    }
+
+    /**
+     * Whether the check raises no errors. They are discarded, and never thrown with CHECK_MODE_EXCEPTIONS.
+     */
+    private function passes(callable $check): bool
+    {
+        $initErrors = $this->getErrors();
+
+        try {
+            $check();
+
+            return count($this->getErrors()) === count($initErrors);
+        } catch (ValidationException $e) {
+            return false;
+        } finally {
+            $this->errors = $initErrors;
         }
     }
 

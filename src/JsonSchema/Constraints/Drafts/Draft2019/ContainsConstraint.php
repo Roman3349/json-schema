@@ -8,10 +8,12 @@ use JsonSchema\ConstraintError;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class ContainsConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -34,10 +36,7 @@ class ContainsConstraint implements ConstraintInterface
 
         $validElementCount = 0;
         foreach ($value as $propertyValue) {
-            $schemaConstraint = $this->factory->createInstanceFor('schema');
-
-            $schemaConstraint->check($propertyValue, $schema->contains, $path, $i);
-            if ($schemaConstraint->isValid()) {
+            if ($this->matchesSubschema($propertyValue, $schema->contains, $path, $i)) {
                 $validElementCount++;
             }
         }

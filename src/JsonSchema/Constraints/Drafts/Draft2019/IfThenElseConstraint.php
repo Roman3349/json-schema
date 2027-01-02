@@ -7,10 +7,12 @@ namespace JsonSchema\Constraints\Drafts\Draft2019;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class IfThenElseConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -27,37 +29,13 @@ class IfThenElseConstraint implements ConstraintInterface
             return;
         }
 
+        $branch = $this->matchesSubschema($value, $schema->if, $path, $i) ? 'then' : 'else';
+        if (!property_exists($schema, $branch)) {
+            return;
+        }
+
         $schemaConstraint = $this->factory->createInstanceFor('schema');
-        $ifSchema = $schema->if;
-
-        if (!is_bool($ifSchema)) {
-            $schemaConstraint->check($value, $ifSchema, $path, $i);
-            $meetsIfConditions = $schemaConstraint->isValid();
-            $schemaConstraint->reset();
-        } else {
-            $meetsIfConditions = $ifSchema;
-        }
-
-        if ($meetsIfConditions) {
-            if (!property_exists($schema, 'then')) {
-                return;
-            }
-
-            $schemaConstraint->check($value, $schema->then, $path, $i);
-            if ($schemaConstraint->isValid()) {
-                return;
-            }
-
-            $this->addErrors($schemaConstraint->getErrors());
-
-            return;
-        }
-
-        if (!property_exists($schema, 'else')) {
-            return;
-        }
-
-        $schemaConstraint->check($value, $schema->else, $path, $i);
+        $schemaConstraint->check($value, $schema->{$branch}, $path, $i);
         if ($schemaConstraint->isValid()) {
             return;
         }

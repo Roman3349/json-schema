@@ -8,10 +8,12 @@ use JsonSchema\ConstraintError;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class OneOfConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -29,16 +31,14 @@ class OneOfConstraint implements ConstraintInterface
         }
 
         $matchedSchema = 0;
+        $errors = [];
         foreach ($schema->oneOf as $oneOfSchema) {
-            $schemaConstraint = $this->factory->createInstanceFor('schema');
-            $schemaConstraint->check($value, $oneOfSchema, $path, $i);
-
-            if ($schemaConstraint->isValid()) {
+            if ($this->matchesSubschema($value, $oneOfSchema, $path, $i, $errors)) {
                 $matchedSchema++;
                 continue;
             }
 
-            $this->addErrors($schemaConstraint->getErrors());
+            $this->addErrors($errors);
         }
 
         if ($matchedSchema !== 1) {

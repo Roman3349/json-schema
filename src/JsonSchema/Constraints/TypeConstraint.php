@@ -14,6 +14,7 @@ namespace JsonSchema\Constraints;
 use JsonSchema\ConstraintError;
 use JsonSchema\Entity\JsonPointer;
 use JsonSchema\Exception\InvalidArgumentException;
+use JsonSchema\Exception\ValidationException;
 use UnexpectedValueException as StandardUnexpectedValueException;
 
 /**
@@ -105,9 +106,12 @@ class TypeConstraint extends Constraint
                     $validator = $this->factory->createInstanceFor('type');
                     $subSchema = new \stdClass();
                     $subSchema->type = $tp;
-                    $validator->check($value, $subSchema, $path, null);
-                    $error = $validator->getErrors();
-                    $isValid = !(bool) $error;
+                    try {
+                        $validator->check($value, $subSchema, $path, null);
+                        $isValid = !(bool) $validator->getErrors();
+                    } catch (ValidationException $e) {
+                        // the value does not match this schema, but it may match another type
+                    }
                     $validTypesWording[] = self::$wording['object'];
                 }
             } else {

@@ -8,10 +8,12 @@ use JsonSchema\ConstraintError;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class NotConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -28,10 +30,7 @@ class NotConstraint implements ConstraintInterface
             return;
         }
 
-        $schemaConstraint = $this->factory->createInstanceFor('schema');
-        $schemaConstraint->check($value, $schema->not, $path, $i);
-
-        if (!$schemaConstraint->isValid()) {
+        if (!$this->matchesSubschema($value, $schema->not, $path, $i)) {
             return;
         }
 

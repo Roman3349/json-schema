@@ -8,10 +8,12 @@ use JsonSchema\ConstraintError;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class UnevaluatedItemsConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -110,7 +112,7 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
             }
 
             foreach ($schema->{$keyword} as $branch) {
-                if (!is_object($branch) || !$this->schemaIsValid($branch, $value, $path)) {
+                if (!is_object($branch) || !$this->matchesSubschema($value, $branch, $path)) {
                     continue;
                 }
 
@@ -122,7 +124,7 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
             $validBranchCount = 0;
             $validBranches = [];
             foreach ($schema->oneOf as $branch) {
-                if ($this->schemaIsValid($branch, $value, $path)) {
+                if ($this->matchesSubschema($value, $branch, $path)) {
                     ++$validBranchCount;
                     if (is_object($branch)) {
                         $validBranches[] = $branch;
@@ -136,30 +138,18 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
         }
 
         if (property_exists($schema, 'if')) {
-            if ($this->schemaIsValid($schema->if, $value, $path)) {
+            if ($this->matchesSubschema($value, $schema->if, $path)) {
                 if (is_object($schema->if)) {
                     $evaluated = max($evaluated, $this->countEvaluatedItems($schema->if, $value, $path, $visitedRefs, true));
                 }
-                if (property_exists($schema, 'then') && is_object($schema->then) && $this->schemaIsValid($schema->then, $value, $path)) {
+                if (property_exists($schema, 'then') && is_object($schema->then) && $this->matchesSubschema($value, $schema->then, $path)) {
                     $evaluated = max($evaluated, $this->countEvaluatedItems($schema->then, $value, $path, $visitedRefs, true));
                 }
-            } elseif (property_exists($schema, 'else') && is_object($schema->else) && $this->schemaIsValid($schema->else, $value, $path)) {
+            } elseif (property_exists($schema, 'else') && is_object($schema->else) && $this->matchesSubschema($value, $schema->else, $path)) {
                 $evaluated = max($evaluated, $this->countEvaluatedItems($schema->else, $value, $path, $visitedRefs, true));
             }
         }
 
         return min($evaluated, $itemCount);
-    }
-
-    /**
-     * @param mixed $schema
-     * @param mixed $value
-     */
-    private function schemaIsValid($schema, $value, ?JsonPointer $path = null): bool
-    {
-        $schemaConstraint = $this->factory->createInstanceFor('schema');
-        $schemaConstraint->check($value, $schema, $path);
-
-        return $schemaConstraint->isValid();
     }
 }

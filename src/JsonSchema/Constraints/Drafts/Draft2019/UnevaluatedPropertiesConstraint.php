@@ -9,10 +9,12 @@ use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
 use JsonSchema\Tool\EcmaPatternConverter;
+use JsonSchema\Tool\SubschemaMatcher;
 
 class UnevaluatedPropertiesConstraint implements ConstraintInterface
 {
     use ErrorBagProxy;
+    use SubschemaMatcher;
 
     /** @var Factory */
     private $factory;
@@ -122,7 +124,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
             } elseif (is_object($schema->additionalProperties)) {
                 foreach (array_diff(array_keys($properties), $evaluated) as $propertyName) {
                     $propertyPath = $this->propertyPath($path, $propertyName);
-                    if ($this->schemaIsValid($schema->additionalProperties, $properties[$propertyName], $propertyPath)) {
+                    if ($this->matchesSubschema($properties[$propertyName], $schema->additionalProperties, $propertyPath)) {
                         $evaluated[] = $propertyName;
                     }
                 }
@@ -131,7 +133,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
 
         if (isset($schema->allOf) && is_array($schema->allOf)) {
             foreach ($schema->allOf as $branch) {
-                if (!is_object($branch) || !$this->schemaIsValid($branch, $value, $path)) {
+                if (!is_object($branch) || !$this->matchesSubschema($value, $branch, $path)) {
                     continue;
                 }
 
@@ -141,7 +143,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
 
         if (isset($schema->anyOf) && is_array($schema->anyOf)) {
             foreach ($schema->anyOf as $branch) {
-                if (!is_object($branch) || !$this->schemaIsValid($branch, $value, $path)) {
+                if (!is_object($branch) || !$this->matchesSubschema($value, $branch, $path)) {
                     continue;
                 }
 
@@ -153,7 +155,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
             $validBranchCount = 0;
             $validBranches = [];
             foreach ($schema->oneOf as $branch) {
-                if ($this->schemaIsValid($branch, $value, $path)) {
+                if ($this->matchesSubschema($value, $branch, $path)) {
                     ++$validBranchCount;
                     if (is_object($branch)) {
                         $validBranches[] = $branch;
@@ -170,22 +172,22 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
         }
 
         if (property_exists($schema, 'if')) {
-            $ifMatches = $this->schemaIsValid($schema->if, $value, $path);
+            $ifMatches = $this->matchesSubschema($value, $schema->if, $path);
             if ($ifMatches) {
                 if (is_object($schema->if)) {
                     $evaluated = array_merge($evaluated, $this->collectEvaluatedProperties($schema->if, $value, $path, $visitedRefs, true));
                 }
-                if (property_exists($schema, 'then') && is_object($schema->then) && $this->schemaIsValid($schema->then, $value, $path)) {
+                if (property_exists($schema, 'then') && is_object($schema->then) && $this->matchesSubschema($value, $schema->then, $path)) {
                     $evaluated = array_merge($evaluated, $this->collectEvaluatedProperties($schema->then, $value, $path, $visitedRefs, true));
                 }
-            } elseif (property_exists($schema, 'else') && is_object($schema->else) && $this->schemaIsValid($schema->else, $value, $path)) {
+            } elseif (property_exists($schema, 'else') && is_object($schema->else) && $this->matchesSubschema($value, $schema->else, $path)) {
                 $evaluated = array_merge($evaluated, $this->collectEvaluatedProperties($schema->else, $value, $path, $visitedRefs, true));
             }
         }
 
         if (isset($schema->dependentSchemas) && is_object($schema->dependentSchemas)) {
             foreach (get_object_vars($schema->dependentSchemas) as $propertyName => $dependentSchema) {
-                if (!array_key_exists($propertyName, $properties) || !is_object($dependentSchema) || !$this->schemaIsValid($dependentSchema, $value, $path)) {
+                if (!array_key_exists($propertyName, $properties) || !is_object($dependentSchema) || !$this->matchesSubschema($value, $dependentSchema, $path)) {
                     continue;
                 }
 
@@ -194,18 +196,6 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
         }
 
         return array_values(array_unique($evaluated));
-    }
-
-    /**
-     * @param mixed $schema
-     * @param mixed $value
-     */
-    private function schemaIsValid($schema, $value, ?JsonPointer $path = null): bool
-    {
-        $schemaConstraint = $this->factory->createInstanceFor('schema');
-        $schemaConstraint->check($value, $schema, $path);
-
-        return $schemaConstraint->isValid();
     }
 
     private function propertyPath(?JsonPointer $path, string $propertyName): JsonPointer
