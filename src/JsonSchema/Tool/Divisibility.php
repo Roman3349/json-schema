@@ -36,13 +36,18 @@ class Divisibility
             return false;
         }
 
+        if (self::isDecimalMultipleOf($number, $divisor)) {
+            return true;
+        }
+
         $isIntegral = floor((float) $number) === (float) $number && floor((float) $divisor) === (float) $divisor;
 
-        return (!$isIntegral && self::isWithinRoundingError($number, $divisor)) || self::isDecimalMultipleOf($number, $divisor);
+        return !$isIntegral && self::isWithinRoundingError($number, $divisor);
     }
 
     /**
-     * A calculated value such as 0.1 + 0.2 is not exactly the decimal it stands for
+     * A calculated value such as 0.1 + 0.2 is not exactly the decimal it stands for. It needs more than 15 significant
+     * digits then, while a decimal with up to 15 digits is never changed by reading it as a float.
      *
      * @param int|float $number
      * @param int|float $divisor
@@ -54,7 +59,8 @@ class Divisibility
 
         return $multiple > 0
             && $quotient < self::MAX_QUOTIENT_WITH_TOLERANCE
-            && abs($quotient - $multiple) <= 4 * PHP_FLOAT_EPSILON * $quotient;
+            && abs($quotient - $multiple) <= 4 * PHP_FLOAT_EPSILON * $quotient
+            && (strlen(self::toDecimal($number)[0]) > PHP_FLOAT_DIG || strlen(self::toDecimal($divisor)[0]) > PHP_FLOAT_DIG);
     }
 
     /**
@@ -105,8 +111,9 @@ class Divisibility
             $digits = ltrim((string) $number, '-');
             $exponent = 0;
         } else {
-            // 15 to 17 significant digits, independent of the serialize_precision setting and of the locale
-            $precision = 14;
+            // 15 to 17 significant digits, or fewer for subnormal numbers, independent of the serialize_precision
+            // setting and of the locale
+            $precision = abs($number) < PHP_FLOAT_MIN ? 0 : 14;
             do {
                 $decimal = str_replace(',', '.', sprintf('%.' . $precision . 'e', abs($number)));
             } while ((float) $decimal !== abs($number) && ++$precision <= 16);

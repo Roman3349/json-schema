@@ -54,6 +54,7 @@ class DivisibilityTest extends TestCase
         yield 'Power of ten that is not exact as a float' => [1e23, 10];
         yield 'Large quotient' => [123456789012.34, 0.01];
         yield 'Negative number with a large quotient' => [-1e15, 0.5];
+        yield 'Subnormal numbers' => [1e-320, 1e-321];
         yield 'Calculated sum' => [array_sum(array_fill(0, 10, 0.1)), 0.1];
     }
 
@@ -72,6 +73,9 @@ class DivisibilityTest extends TestCase
         yield 'Fraction with a large quotient' => [562949953421313.5, 1];
         yield 'Decimal with a large quotient' => [1234567890123.4505, 0.01];
         yield 'Large number and a divisor that is not its divisor' => [1e15, 0.3];
+        yield 'Integer very close to a multiple of a decimal' => [900089990000, 1.0001];
+        yield 'Decimal very close to a multiple' => [1000001.0001, 1.0000000001];
+        yield 'Divisor with 15 digits' => [9.99999990999995, 0.123456789012345];
         yield 'Quotient that underflows' => [1e-300, 1e30];
         yield 'Infinite number' => [INF, 2];
         yield 'Zero divisor' => [5, 0];
