@@ -136,6 +136,18 @@ class SchemaValidationTest extends TestCase
         $this->assertEquals(0, $v->numErrors(Validator::ERROR_SCHEMA_VALIDATION));
     }
 
+    public function testNonStringFormatIsInvalidInDraft04(): void
+    {
+        $input = 'b';
+        $schema = (object) ['$schema' => DraftIdentifiers::DRAFT_4, 'format' => 5];
+
+        $v = new Validator();
+        $errorMask = $v->validate($input, $schema, Constraint::CHECK_MODE_VALIDATE_SCHEMA);
+
+        $this->assertSame(Validator::ERROR_SCHEMA_VALIDATION, $errorMask);
+        $this->assertSame('/format', $v->getErrors()[0]['pointer']);
+    }
+
     public function testInvalidSchemaExceptionInStrictMode(): void
     {
         $this->expectException(\JsonSchema\Exception\InvalidSchemaException::class);
