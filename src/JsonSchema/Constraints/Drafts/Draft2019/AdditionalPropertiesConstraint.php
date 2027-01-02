@@ -48,7 +48,7 @@ class AdditionalPropertiesConstraint implements ConstraintInterface
 
             foreach ($additionalProperties as $key => $_) {
                 foreach ($patterns as $pattern) {
-                    if (preg_match(EcmaPatternConverter::toPcre($pattern), (string) $key)) {
+                    if (preg_match(EcmaPatternConverter::toPcre((string) $pattern), (string) $key)) {
                         unset($additionalProperties[$key]);
                         break;
                     }

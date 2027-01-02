@@ -31,21 +31,17 @@ class AdditionalItemsConstraint implements ConstraintInterface
         if ($schema->additionalItems === true) {
             return;
         }
-        if ($schema->additionalItems === false && !property_exists($schema, 'items')) {
-            return;
-        }
 
         if (!is_array($value)) {
             return;
         }
-        if (!property_exists($schema, 'items')) {
-            return;
-        }
-        if (is_object($schema->items)) {
+
+        // additionalItems only applies when items is an array of schemas, not a single schema or a boolean
+        if (!property_exists($schema, 'items') || !is_array($schema->items)) {
             return;
         }
 
-        $additionalItems = array_diff_key($value, property_exists($schema, 'items') ? $schema->items : []);
+        $additionalItems = array_diff_key($value, $schema->items);
         $basePath = $path ?? new JsonPointer('');
 
         foreach ($additionalItems as $propertyName => $propertyValue) {

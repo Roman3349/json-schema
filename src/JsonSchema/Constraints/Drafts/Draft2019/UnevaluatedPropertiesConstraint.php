@@ -108,7 +108,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
         if (isset($schema->patternProperties) && is_object($schema->patternProperties)) {
             foreach ($properties as $propertyName => $_) {
                 foreach (array_keys(get_object_vars($schema->patternProperties)) as $pattern) {
-                    if (preg_match(EcmaPatternConverter::toPcre($pattern), (string) $propertyName)) {
+                    if (preg_match(EcmaPatternConverter::toPcre((string) $pattern), (string) $propertyName)) {
                         $evaluated[] = $propertyName;
                         break;
                     }
@@ -121,7 +121,7 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
                 $evaluated = array_merge($evaluated, array_keys($properties));
             } elseif (is_object($schema->additionalProperties)) {
                 foreach (array_diff(array_keys($properties), $evaluated) as $propertyName) {
-                    $propertyPath = $this->propertyPath($path, $propertyName);
+                    $propertyPath = $this->propertyPath($path, (string) $propertyName);
                     if ($this->schemaIsValid($schema->additionalProperties, $properties[$propertyName], $propertyPath)) {
                         $evaluated[] = $propertyName;
                     }
