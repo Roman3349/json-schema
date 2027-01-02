@@ -6,7 +6,9 @@ namespace JsonSchema\Tests\Constraints\Drafts\Draft2019;
 
 use JsonSchema\Constraints\Constraint;
 use JsonSchema\DraftIdentifiers;
+use JsonSchema\Exception\UnresolvableJsonPointerException;
 use JsonSchema\Tests\Constraints\BaseTestCase;
+use JsonSchema\Validator;
 
 class RecursiveRefTest extends BaseTestCase
 {
@@ -42,6 +44,22 @@ class RecursiveRefTest extends BaseTestCase
             Constraint::CHECK_MODE_STRICT,
         ];
 
+        yield 'recursion skips schemas without $recursiveAnchor in between' => [
+            '{"name":"root","children":[{"children":[]}]}',
+            '{
+                "$schema":"' . DraftIdentifiers::DRAFT_2019_09 . '",
+                "$id":"http://example.com/recursive-ref/root.json",
+                "$recursiveAnchor":true,
+                "allOf":[{"$ref":"between.json"}],
+                "required":["name"],
+                "$defs":{
+                    "between":{"$id":"between.json","allOf":[{"$ref":"tree.json"}]},
+                    "tree":' . $this->getTreeSchema() . '
+                }
+            }',
+            Constraint::CHECK_MODE_STRICT,
+        ];
+
         yield 'recursion uses the schema with $recursiveAnchor whose part is referenced' => [
             '{"name":"root","children":[{"children":[]}]}',
             '{
@@ -65,8 +83,64 @@ class RecursiveRefTest extends BaseTestCase
         ];
     }
 
+    public function testUnresolvableRecursiveRefThrows(): void
+    {
+        $data = json_decode('{"a":1}');
+        $schema = json_decode('{"$schema":"' . DraftIdentifiers::DRAFT_2019_09 . '","properties":{"a":{"$recursiveRef":"#/nope"}}}');
+
+        $this->expectException(UnresolvableJsonPointerException::class);
+
+        (new Validator())->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
+    }
+
     public function getValidTests(): \Generator
     {
+        yield 'unevaluatedProperties uses the schemas entered through $ref' => [
+            '{"a":1}',
+            '{
+                "$schema":"' . DraftIdentifiers::DRAFT_2019_09 . '",
+                "$ref":"http://example.com/recursive-ref/outer.json#/$defs/part",
+                "unevaluatedProperties":false,
+                "$defs":{
+                    "outer":{
+                        "$id":"http://example.com/recursive-ref/outer.json",
+                        "$recursiveAnchor":true,
+                        "properties":{"a":true},
+                        "$defs":{"part":{"allOf":[{"$ref":"inner.json#/$defs/self"}]}}
+                    },
+                    "inner":{
+                        "$id":"http://example.com/recursive-ref/inner.json",
+                        "$recursiveAnchor":true,
+                        "$defs":{"self":{"$recursiveRef":"#"}}
+                    }
+                }
+            }',
+            Constraint::CHECK_MODE_STRICT,
+        ];
+
+        yield 'unevaluatedItems uses the schemas entered through $ref' => [
+            '[1]',
+            '{
+                "$schema":"' . DraftIdentifiers::DRAFT_2019_09 . '",
+                "$ref":"http://example.com/recursive-ref/outer.json#/$defs/part",
+                "unevaluatedItems":false,
+                "$defs":{
+                    "outer":{
+                        "$id":"http://example.com/recursive-ref/outer.json",
+                        "$recursiveAnchor":true,
+                        "$defs":{"part":{"allOf":[{"$ref":"inner.json#/$defs/items"}]}}
+                    },
+                    "inner":{
+                        "$id":"http://example.com/recursive-ref/inner.json",
+                        "$recursiveAnchor":true,
+                        "type":"string",
+                        "$defs":{"items":{"anyOf":[{"items":[true],"$recursiveRef":"#"}]}}
+                    }
+                }
+            }',
+            Constraint::CHECK_MODE_STRICT,
+        ];
+
         yield 'without $recursiveAnchor it works like $ref' => [
             '{"foo":{"foo":false}}',
             '{

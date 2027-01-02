@@ -67,6 +67,23 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
      */
     private function countEvaluatedItems(object $schema, array $value, ?JsonPointer $path = null, array $visitedRefs = [], bool $nested = false): int
     {
+        // $recursiveRef depends on the schema resources entered on the way, like when the schema is validated
+        $entersResource = $this->factory->enterResource($schema);
+        try {
+            return $this->countFromKeywords($schema, $value, $path, $visitedRefs, $nested);
+        } finally {
+            if ($entersResource) {
+                $this->factory->getDynamicScope()->leave();
+            }
+        }
+    }
+
+    /**
+     * @param array<int, mixed>  $value
+     * @param array<int, string> $visitedRefs
+     */
+    private function countFromKeywords(object $schema, array $value, ?JsonPointer $path, array $visitedRefs, bool $nested): int
+    {
         $itemCount = count($value);
         $evaluated = 0;
 
@@ -80,7 +97,14 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
                 $visitedRefs[] = $reference;
                 $resolvedSchema = $this->factory->getSchemaStorage()->resolveRefSchema($schema);
                 if (is_object($resolvedSchema)) {
-                    $evaluated = max($evaluated, $this->countEvaluatedItems($resolvedSchema, $value, $path, $visitedRefs, true));
+                    $entersResource = $this->factory->enterReferencedResource($reference, $resolvedSchema);
+                    try {
+                        $evaluated = max($evaluated, $this->countEvaluatedItems($resolvedSchema, $value, $path, $visitedRefs, true));
+                    } finally {
+                        if ($entersResource) {
+                            $this->factory->getDynamicScope()->leave();
+                        }
+                    }
                 }
             } catch (\Exception $e) {
                 // Let the normal reference validation report resolution errors.

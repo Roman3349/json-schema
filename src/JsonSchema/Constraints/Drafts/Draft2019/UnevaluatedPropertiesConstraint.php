@@ -69,6 +69,24 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
      */
     private function collectEvaluatedProperties(object $schema, object $value, ?JsonPointer $path = null, array $visitedRefs = [], bool $nested = false): array
     {
+        // $recursiveRef depends on the schema resources entered on the way, like when the schema is validated
+        $entersResource = $this->factory->enterResource($schema);
+        try {
+            return $this->collectFromKeywords($schema, $value, $path, $visitedRefs, $nested);
+        } finally {
+            if ($entersResource) {
+                $this->factory->getDynamicScope()->leave();
+            }
+        }
+    }
+
+    /**
+     * @param array<int, string> $visitedRefs
+     *
+     * @return array<int, string>
+     */
+    private function collectFromKeywords(object $schema, object $value, ?JsonPointer $path, array $visitedRefs, bool $nested): array
+    {
         $evaluated = [];
         if (property_exists($schema, '$ref') && is_string($schema->{'$ref'})) {
             $reference = $schema->{'$ref'};
@@ -80,10 +98,17 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
                 $visitedRefs[] = $reference;
                 $resolvedSchema = $this->factory->getSchemaStorage()->resolveRefSchema($schema);
                 if (is_object($resolvedSchema)) {
-                    $evaluated = array_merge(
-                        $evaluated,
-                        $this->collectEvaluatedProperties($resolvedSchema, $value, $path, $visitedRefs, true)
-                    );
+                    $entersResource = $this->factory->enterReferencedResource($reference, $resolvedSchema);
+                    try {
+                        $evaluated = array_merge(
+                            $evaluated,
+                            $this->collectEvaluatedProperties($resolvedSchema, $value, $path, $visitedRefs, true)
+                        );
+                    } finally {
+                        if ($entersResource) {
+                            $this->factory->getDynamicScope()->leave();
+                        }
+                    }
                 }
             } catch (\Exception $e) {
                 // Let the normal reference validation report resolution errors.

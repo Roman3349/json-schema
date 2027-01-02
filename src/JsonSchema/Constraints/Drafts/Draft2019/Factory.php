@@ -69,9 +69,56 @@ class Factory extends \JsonSchema\Constraints\Factory
     }
 
     /**
+     * Enters the schema resource that starts at the schema, which is the root schema or a schema with an $id
+     *
+     * @return bool whether a resource was entered and has to be left again
+     */
+    public function enterResource(object $schema): bool
+    {
+        if (!$this->getDynamicScope()->isEmpty() && (!property_exists($schema, '$id') || !is_string($schema->{'$id'}))) {
+            return false;
+        }
+
+        return $this->enter($schema);
+    }
+
+    /**
+     * Enters the schema resource a $ref points into. A target with an $id is a resource on its own,
+     * which is entered when the target is evaluated.
+     *
+     * @param mixed $refSchema the resolved target of the $ref
+     *
+     * @return bool whether a resource was entered and has to be left again
+     */
+    public function enterReferencedResource(string $reference, $refSchema): bool
+    {
+        if (!is_object($refSchema) || property_exists($refSchema, '$id')) {
+            return false;
+        }
+
+        $resource = $this->getSchemaStorage()->getSchema(explode('#', $reference, 2)[0]);
+
+        return is_object($resource) && $this->enter($resource);
+    }
+
+    private function enter(object $resource): bool
+    {
+        $dynamicScope = $this->getDynamicScope();
+        if ($resource === ($dynamicScope->getResources()[0] ?? null)) {
+            return false;
+        }
+
+        $dynamicScope->enter($resource);
+
+        return true;
+    }
+
+    /**
      * Resolve a $recursiveRef. Its initial target is resolved like a $ref, and when that target
-     * declares "$recursiveAnchor": true, the outermost schema resource of the dynamic scope
-     * reachable through resources that declare it as well is used instead.
+     * declares "$recursiveAnchor": true, the outermost schema resource of the dynamic scope that
+     * declares it as well is used instead.
+     *
+     * @see https://json-schema.org/draft/2019-09/json-schema-core#rfc.section.8.2.4.2.2
      *
      * @return mixed
      */
@@ -83,11 +130,9 @@ class Factory extends \JsonSchema\Constraints\Factory
         }
 
         foreach ($this->getDynamicScope()->getResources() as $resource) {
-            if (!$this->hasRecursiveAnchor($resource)) {
-                break;
+            if ($this->hasRecursiveAnchor($resource)) {
+                $refSchema = $resource;
             }
-
-            $refSchema = $resource;
         }
 
         return $refSchema;

@@ -32,22 +32,14 @@ class RefConstraint implements ConstraintInterface
         $refSchema = $this->factory->getSchemaStorage()->resolveRefSchema($schema);
 
         // A $ref to a part of another schema resource enters that resource as well
-        $dynamicScope = $this->factory->getDynamicScope();
-        $resource = null;
-        if (is_object($refSchema) && !property_exists($refSchema, '$id')) {
-            $resource = $this->factory->getSchemaStorage()->getSchema(explode('#', $schema->{'$ref'}, 2)[0]);
-        }
-        $entersResource = is_object($resource) && $resource !== ($dynamicScope->getResources()[0] ?? null);
-        if ($entersResource) {
-            $dynamicScope->enter($resource);
-        }
+        $entersResource = $this->factory->enterReferencedResource($schema->{'$ref'}, $refSchema);
 
         $schemaConstraint = $this->factory->createInstanceFor('schema');
         try {
             $schemaConstraint->check($value, $refSchema, $path, $i);
         } finally {
             if ($entersResource) {
-                $dynamicScope->leave();
+                $this->factory->getDynamicScope()->leave();
             }
         }
 

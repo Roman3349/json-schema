@@ -57,18 +57,13 @@ class Draft2019Constraint extends Constraint
         }
 
         // The evaluation enters a new schema resource at the root schema and at each $id
-        $dynamicScope = $this->factory->getDynamicScope();
-        $entersResource = is_object($schema)
-            && ($dynamicScope->isEmpty() || (property_exists($schema, '$id') && is_string($schema->{'$id'})));
-        if ($entersResource) {
-            $dynamicScope->enter($schema);
-        }
+        $entersResource = is_object($schema) && $this->factory->enterResource($schema);
 
         try {
             $this->checkKeywords($value, $schema, $path, $i);
         } finally {
             if ($entersResource) {
-                $dynamicScope->leave();
+                $this->factory->getDynamicScope()->leave();
             }
         }
     }

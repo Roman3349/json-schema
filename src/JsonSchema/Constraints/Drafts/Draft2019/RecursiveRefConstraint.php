@@ -27,11 +27,8 @@ class RecursiveRefConstraint implements ConstraintInterface
             return;
         }
 
-        try {
-            $refSchema = $this->factory->resolveRecursiveRef($schema->{'$recursiveRef'});
-        } catch (\Exception $e) {
-            return;
-        }
+        // Like for $ref, the exception of a reference that cannot be resolved is left to propagate
+        $refSchema = $this->factory->resolveRecursiveRef($schema->{'$recursiveRef'});
 
         $schemaConstraint = $this->factory->createInstanceFor('schema');
         $schemaConstraint->check($value, $refSchema, $path, $i);
