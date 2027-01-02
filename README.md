@@ -11,8 +11,7 @@ Draft-4, Draft-6,Draft-7, Draft 2019-09 or Draft 2020-12.
 Features of newer Drafts might not be supported. See [Table of All Versions of Everything](https://json-schema.org/specification-links.html#table-of-all-versions-of-everything) to get an overview
 of all existing Drafts. See [json-schema](http://json-schema.org/) for more details about the JSON Schema specification
 
-The keyword `$dynamicRef` of Draft 2020-12 is not supported and is ignored. Schemas which use it can accept invalid data, and reject valid data
-when it is combined with `unevaluatedItems` or `unevaluatedProperties`.
+The keyword `$dynamicRef` of Draft 2020-12 is not supported and is ignored. Schemas which use it can accept invalid data or reject valid data.
 
 The documentation for this library is available at [jsonrainbow.github.io/docs](https://jsonrainbow.github.io/docs/).
 

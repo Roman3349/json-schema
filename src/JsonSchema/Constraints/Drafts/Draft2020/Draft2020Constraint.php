@@ -39,11 +39,9 @@ class Draft2020Constraint extends Constraint
             $this->factory->removeConfig(Constraint::CHECK_MODE_VALIDATE_SCHEMA);
             try {
                 $this->validateSchema($schema, $path);
-                $this->check($value, $schema, $path, $i);
-            } catch (InvalidSchemaException $e) {
-                // the errors of the schema are reported already, unless exceptions are enabled
+                // a value cannot be validated against an invalid schema
                 if ($this->isValid()) {
-                    throw $e;
+                    $this->check($value, $schema, $path, $i);
                 }
             } finally {
                 $this->factory->addConfig(Constraint::CHECK_MODE_VALIDATE_SCHEMA);
