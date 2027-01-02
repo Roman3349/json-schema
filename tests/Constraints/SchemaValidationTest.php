@@ -136,6 +136,25 @@ class SchemaValidationTest extends TestCase
         $this->assertEquals(0, $v->numErrors(Validator::ERROR_SCHEMA_VALIDATION));
     }
 
+    /**
+     * @testWith ["{\"enum\": [\"a\", \"a\", \"b\"]}"]
+     *           ["{\"not\": {\"enum\": []}}"]
+     */
+    public function testRepeatedAndMissingEnumValuesAreAllowedInDraft201909(string $schema): void
+    {
+        $input = 'b';
+        $schema = json_decode($schema);
+        $schema->{'$schema'} = DraftIdentifiers::DRAFT_2019_09;
+
+        $v = new Validator();
+        $v->validate($input, $schema, Constraint::CHECK_MODE_VALIDATE_SCHEMA);
+        $this->assertSame([], $v->getErrors());
+
+        $v = new Validator();
+        $v->validate($input, $schema, Constraint::CHECK_MODE_VALIDATE_SCHEMA | Constraint::CHECK_MODE_STRICT);
+        $this->assertSame([], $v->getErrors());
+    }
+
     public function testInvalidSchemaExceptionInStrictMode(): void
     {
         $this->expectException(\JsonSchema\Exception\InvalidSchemaException::class);
