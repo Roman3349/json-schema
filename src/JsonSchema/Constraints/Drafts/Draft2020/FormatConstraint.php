@@ -275,7 +275,7 @@ class FormatConstraint implements ConstraintInterface
 
     /**
      * Validates an internationalized e-mail address: a local part according to RFC 6531 section 3.3 and RFC 5321
-     * section 4.1.2, and a domain that is a valid internationalized hostname.
+     * section 4.1.2, and a domain that is a valid internationalized hostname or an RFC 5321 address literal.
      */
     private function validateInternationalizedEmail(string $value): bool
     {
@@ -301,7 +301,8 @@ class FormatConstraint implements ConstraintInterface
             return false;
         }
 
-        return $this->validateInternationalizedHostname($domain);
+        // RFC 6531 only extends the domain with U-labels, an address literal stays as RFC 5321 defines it
+        return EmailValidator::isValidAddressLiteral($domain) || $this->validateInternationalizedHostname($domain);
     }
 
     private function validateInternationalizedHostname(string $host): bool
