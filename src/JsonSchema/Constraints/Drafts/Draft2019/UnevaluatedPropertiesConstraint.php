@@ -119,12 +119,11 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
             $reference = '$recursiveRef:' . $schema->{'$recursiveRef'};
             if (!in_array($reference, $visitedRefs, true)) {
                 try {
-                    $visitedRefs[] = $reference;
                     $resolvedSchema = $this->factory->resolveRecursiveRef($schema->{'$recursiveRef'});
                     if (is_object($resolvedSchema)) {
                         $evaluated = array_merge(
                             $evaluated,
-                            $this->collectEvaluatedProperties($resolvedSchema, $value, $path, $visitedRefs, true)
+                            $this->collectEvaluatedProperties($resolvedSchema, $value, $path, array_merge($visitedRefs, [$reference]), true)
                         );
                     }
                 } catch (\Exception $e) {

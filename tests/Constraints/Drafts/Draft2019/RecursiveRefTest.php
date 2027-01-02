@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace JsonSchema\Tests\Constraints\Drafts\Draft2019;
 
 use JsonSchema\Constraints\Constraint;
+use JsonSchema\Constraints\Factory;
 use JsonSchema\DraftIdentifiers;
 use JsonSchema\Exception\UnresolvableJsonPointerException;
+use JsonSchema\SchemaStorage;
 use JsonSchema\Tests\Constraints\BaseTestCase;
 use JsonSchema\Validator;
 
@@ -81,6 +83,23 @@ class RecursiveRefTest extends BaseTestCase
             }',
             Constraint::CHECK_MODE_STRICT,
         ];
+    }
+
+    public function testSchemaStorageWithItsOwnResolvingOfReferences(): void
+    {
+        $schemaStorage = new class() extends SchemaStorage {
+            public function resolveRef(string $ref, $resolveStack = [])
+            {
+                return strpos($ref, 'app://name') === 0 ? (object) ['type' => 'string'] : parent::resolveRef($ref, $resolveStack);
+            }
+        };
+        $validator = new Validator(new Factory($schemaStorage));
+        $data = 5;
+        $schema = json_decode('{"$schema":"' . DraftIdentifiers::DRAFT_2019_09 . '","$ref":"app://name"}');
+
+        $validator->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
+
+        self::assertSame(['type'], array_column(array_column($validator->getErrors(), 'constraint'), 'name'));
     }
 
     public function testUnresolvableRecursiveRefThrows(): void

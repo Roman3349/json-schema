@@ -96,7 +96,12 @@ class Factory extends \JsonSchema\Constraints\Factory
             return false;
         }
 
-        $resource = $this->getSchemaStorage()->getSchema(explode('#', $reference, 2)[0]);
+        try {
+            $resource = $this->getSchemaStorage()->getSchema(explode('#', $reference, 2)[0]);
+        } catch (\Exception $e) {
+            // a schema storage with its own resolving of references does not have to know the document
+            return false;
+        }
 
         return is_object($resource) && $this->enter($resource);
     }
