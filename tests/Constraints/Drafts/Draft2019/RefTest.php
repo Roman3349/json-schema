@@ -65,6 +65,20 @@ class RefTest extends TestCase
         yield 'evaluated properties' => [$properties, '{"foo": 1, "bar": 2}', []];
         yield 'unevaluated property' => [$properties, '{"foo": 1, "bar": 2, "baz": 3}', [['/baz', 'unevaluatedProperties']]];
 
+        $propertiesTwice = '{"$ref": "#/$defs/b", "allOf": [{"$ref": "#/$defs/a"}], "unevaluatedProperties": false, "$defs": {
+            "a": {"$ref": "#/$defs/b", "properties": {"foo": true}},
+            "b": {"properties": {"bar": true}}
+        }}';
+        yield 'evaluated properties with the same target twice' => [$propertiesTwice, '{"foo": 1, "bar": 2}', []];
+        yield 'unevaluated property with the same target twice' => [$propertiesTwice, '{"foo": 1, "baz": 3}', [['/baz', 'unevaluatedProperties']]];
+
+        $itemsTwice = '{"$ref": "#/$defs/b", "allOf": [{"$ref": "#/$defs/a"}], "unevaluatedItems": false, "$defs": {
+            "a": {"$ref": "#/$defs/b", "items": [true, true]},
+            "b": {"items": [true]}
+        }}';
+        yield 'evaluated items with the same target twice' => [$itemsTwice, '[1, 2]', []];
+        yield 'unevaluated item with the same target twice' => [$itemsTwice, '[1, 2, 3]', [['/2', 'unevaluatedItems']]];
+
         $items = '{"$ref": "#/$defs/a", "unevaluatedItems": false, "$defs": {
             "a": {"$ref": "#/$defs/b", "items": [true, true]},
             "b": {"items": [true]}

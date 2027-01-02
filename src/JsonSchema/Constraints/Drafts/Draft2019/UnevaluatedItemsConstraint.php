@@ -77,10 +77,9 @@ class UnevaluatedItemsConstraint implements ConstraintInterface
             }
 
             try {
-                $visitedRefs[] = $reference;
                 $resolvedSchema = $this->factory->resolveRefTarget($schema);
                 if (is_object($resolvedSchema)) {
-                    $evaluated = max($evaluated, $this->countEvaluatedItems($resolvedSchema, $value, $path, $visitedRefs, true));
+                    $evaluated = max($evaluated, $this->countEvaluatedItems($resolvedSchema, $value, $path, array_merge($visitedRefs, [$reference]), true));
                 }
             } catch (\Exception $e) {
                 // Let the normal reference validation report resolution errors.

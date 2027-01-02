@@ -77,12 +77,11 @@ class UnevaluatedPropertiesConstraint implements ConstraintInterface
             }
 
             try {
-                $visitedRefs[] = $reference;
                 $resolvedSchema = $this->factory->resolveRefTarget($schema);
                 if (is_object($resolvedSchema)) {
                     $evaluated = array_merge(
                         $evaluated,
-                        $this->collectEvaluatedProperties($resolvedSchema, $value, $path, $visitedRefs, true)
+                        $this->collectEvaluatedProperties($resolvedSchema, $value, $path, array_merge($visitedRefs, [$reference]), true)
                     );
                 }
             } catch (\Exception $e) {
