@@ -84,7 +84,7 @@
         "uniqueItems": { "type": "boolean", "default": false },
         "contains": { "$ref": "#" },
         "maxContains": { "$ref": "#/$defs/nonNegativeInteger" },
-        "minContains": { "$ref": "#/$defs/nonNegativeIntegerDefault0" },
+        "minContains": { "$ref": "#/$defs/nonNegativeInteger", "default": 1 },
         "unevaluatedItems": { "$ref": "#" },
         "maxProperties": { "$ref": "#/$defs/nonNegativeInteger" },
         "minProperties": { "$ref": "#/$defs/nonNegativeIntegerDefault0" },
@@ -135,9 +135,7 @@
         "const": true,
         "enum": {
             "type": "array",
-            "items": true,
-            "minItems": 1,
-            "uniqueItems": true
+            "items": true
         },
         "type": {
             "anyOf": [

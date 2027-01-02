@@ -145,7 +145,6 @@ class JsonSchemaTestSuiteTest extends TestCase
             '[draft2019-09/ref.json]: $ref with $recursiveAnchor: extra items disallowed for root is expected to be invalid',
             '[draft2019-09/unevaluatedProperties.json]: unevaluatedProperties with $recursiveRef: with no unevaluated properties is expected to be valid',
             '[draft2019-09/unevaluatedItems.json]: unevaluatedItems with $recursiveRef: with no unevaluated items is expected to be valid',
-            // Optional: Anchor, not yet implemented
             // Draft 2020-12: $vocabulary is not supported
             '[draft2020-12/optional/format-assertion.json]: schema that uses custom metaschema with format-assertion: false: format-assertion: false: invalid string is expected to be invalid',
             '[draft2020-12/optional/format-assertion.json]: schema that uses custom metaschema with format-assertion: false: format-assertion: false: valid string is expected to be valid',
@@ -176,7 +175,6 @@ class JsonSchemaTestSuiteTest extends TestCase
             '[draft2020-12/dynamicRef.json]: strict-tree schema, guards against misspelled properties: instance with misspelled field is expected to be invalid',
             '[draft2020-12/dynamicRef.json]: tests for implementation dynamic anchor and reference link: incorrect extended schema is expected to be invalid',
             '[draft2020-12/optional/dynamicRef.json]: $dynamicRef skips over intermediate resources - pointer reference across resource boundary: string property fails is expected to be invalid',
-            '[draft2020-12/unevaluatedItems.json]: unevaluatedItems with $dynamicRef: with unevaluated items is expected to be invalid',
             '[draft2020-12/unevaluatedItems.json]: unevaluatedItems with $dynamicRef: with no unevaluated items is expected to be valid',
             '[draft2020-12/unevaluatedProperties.json]: unevaluatedProperties with $dynamicRef: with no unevaluated properties is expected to be valid',
             // Draft 2020-12 optional: the same limitations as in Draft 2019-09

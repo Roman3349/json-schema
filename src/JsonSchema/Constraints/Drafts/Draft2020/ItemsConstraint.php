@@ -7,6 +7,7 @@ namespace JsonSchema\Constraints\Drafts\Draft2020;
 use JsonSchema\Constraints\ConstraintInterface;
 use JsonSchema\Entity\ErrorBagProxy;
 use JsonSchema\Entity\JsonPointer;
+use JsonSchema\Exception\InvalidSchemaException;
 
 class ItemsConstraint implements ConstraintInterface
 {
@@ -27,12 +28,16 @@ class ItemsConstraint implements ConstraintInterface
             return;
         }
 
+        if (!is_object($schema->items) && !is_bool($schema->items)) {
+            throw new InvalidSchemaException('The items keyword must be a schema in Draft 2020-12, use prefixItems for an array of schemas');
+        }
+
         if (!is_array($value)) {
             return;
         }
 
         // Items already covered by prefixItems are not evaluated by items
-        $prefixItemsCount = property_exists($schema, 'prefixItems') ? count($schema->prefixItems) : 0;
+        $prefixItemsCount = property_exists($schema, 'prefixItems') && is_array($schema->prefixItems) ? count($schema->prefixItems) : 0;
         $basePath = $path ?? new JsonPointer('');
         foreach (array_slice($value, $prefixItemsCount, null, true) as $propertyName => $propertyValue) {
             $incrementedPath = $basePath->withPropertyPaths(array_merge($basePath->getPropertyPaths(), [$propertyName]));

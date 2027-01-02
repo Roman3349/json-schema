@@ -40,6 +40,11 @@ class Draft2020Constraint extends Constraint
             try {
                 $this->validateSchema($schema, $path);
                 $this->check($value, $schema, $path, $i);
+            } catch (InvalidSchemaException $e) {
+                // the errors of the schema are reported already, unless exceptions are enabled
+                if ($this->isValid()) {
+                    throw $e;
+                }
             } finally {
                 $this->factory->addConfig(Constraint::CHECK_MODE_VALIDATE_SCHEMA);
             }
