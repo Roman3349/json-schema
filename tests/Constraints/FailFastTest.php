@@ -103,6 +103,38 @@ class FailFastTest extends TestCase
         }
     }
 
+    public function testANestedValidationReportsAllItsErrors(): void
+    {
+        $schemaStorage = new class() extends SchemaStorage {
+            /** @var Factory */
+            public $factory;
+            /** @var int|null */
+            public $nestedErrors;
+
+            public function resolveRefSchema($refSchema, $resolveStack = [])
+            {
+                if (is_object($refSchema) && property_exists($refSchema, '$ref') && $this->nestedErrors === null) {
+                    $data = json_decode('{"a": "x", "b": "y"}');
+                    $schema = json_decode('{"$schema": "' . DraftIdentifiers::DRAFT_7 . '", "$id": "http://example.com/nested", "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}}}');
+                    $validator = new Validator($this->factory);
+                    $validator->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
+                    $this->nestedErrors = count($validator->getErrors());
+                }
+
+                return parent::resolveRefSchema($refSchema, $resolveStack);
+            }
+        };
+        $schemaStorage->factory = new Factory($schemaStorage);
+        $data = 1;
+        $schema = json_decode('{"$schema": "' . DraftIdentifiers::DRAFT_7 . '", "not": {"$ref": "#/definitions/a"}, "definitions": {"a": {"type": "string"}}}');
+
+        $validator = new Validator($schemaStorage->factory);
+        $validator->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
+
+        self::assertTrue($validator->isValid());
+        self::assertSame(2, $schemaStorage->nestedErrors);
+    }
+
     /**
      * The $ref cannot be resolved, so the validation throws if the rest of a failed schema is evaluated
      *

@@ -107,15 +107,17 @@ class Validator extends BaseConstraint
         // Stop at the first error when only the validity of the value is needed
         $evaluationState = $this->factory->getEvaluationState();
         $previousFailFast = $evaluationState->failFast;
+        $wasCollectingErrors = $evaluationState->collectingErrors;
         $onlyFirstError = $this->factory->getConfig(Constraint::CHECK_MODE_STRICT) && $this->factory->getConfig(Constraint::CHECK_MODE_FAIL_FAST);
-        if ($onlyFirstError) {
-            $evaluationState->failFast = true;
-        }
+        // Set in any case, as this validation can be a part of another one which shares the factory
+        $evaluationState->failFast = $onlyFirstError;
+        $evaluationState->collectingErrors = false;
 
         try {
             $validator->check($value, $schema);
         } finally {
             $evaluationState->failFast = $previousFailFast;
+            $evaluationState->collectingErrors = $wasCollectingErrors;
         }
 
         $errors = array_unique($validator->getErrors(), SORT_REGULAR);

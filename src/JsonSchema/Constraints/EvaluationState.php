@@ -20,7 +20,7 @@ class EvaluationState
     public $failFast = false;
 
     /**
-     * Whether the errors of a failed anyOf or oneOf are being collected by evaluating its branches once more
+     * Whether the branches of an anyOf or oneOf are being evaluated completely, to collect their errors
      *
      * @var bool
      */
