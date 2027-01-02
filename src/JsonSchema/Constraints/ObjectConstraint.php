@@ -64,7 +64,7 @@ class ObjectConstraint extends Constraint
             foreach ($element as $i => $value) {
                 if (preg_match($fullRegex, (string) $i)) {
                     $matches[] = $i;
-                    $this->checkUndefined($value, $schema ?: new \stdClass(), $path, $i, in_array($i, $this->appliedDefaults));
+                    $this->checkUndefined($value, $schema ?: new \stdClass(), $path, $i, in_array((string) $i, $this->appliedDefaults, true));
                 }
             }
         }
@@ -101,9 +101,9 @@ class ObjectConstraint extends Constraint
             // additional properties defined
             if (!isset($matches[$i]) && $additionalProp && !$definition) {
                 if ($additionalProp === true) {
-                    $this->checkUndefined($value, null, $path, $i, in_array($i, $this->appliedDefaults));
+                    $this->checkUndefined($value, null, $path, $i, in_array((string) $i, $this->appliedDefaults, true));
                 } else {
-                    $this->checkUndefined($value, $additionalProp, $path, $i, in_array($i, $this->appliedDefaults));
+                    $this->checkUndefined($value, $additionalProp, $path, $i, in_array((string) $i, $this->appliedDefaults, true));
                 }
             }
 
@@ -140,7 +140,7 @@ class ObjectConstraint extends Constraint
 
             if (is_object($definition)) {
                 // Undefined constraint will check for is_object() and quit if is not - so why pass it?
-                $this->checkUndefined($property, $definition, $path, $i, in_array($i, $this->appliedDefaults));
+                $this->checkUndefined($property, $definition, $path, $i, in_array((string) $i, $this->appliedDefaults, true));
             }
         }
     }

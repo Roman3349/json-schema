@@ -213,7 +213,7 @@ class UndefinedConstraint extends Constraint
             $name !== null
             && isset($parentSchema->required)
             && is_array($parentSchema->required)
-            && in_array($name, $parentSchema->required)
+            && in_array((string) $name, $parentSchema->required, true)
         ) {
             return true;
         }
@@ -263,7 +263,7 @@ class UndefinedConstraint extends Constraint
                     } else {
                         LooseTypeCheck::propertySet($value, $currentProperty, $propertyDefinition->default);
                     }
-                    $this->appliedDefaults[] = $currentProperty;
+                    $this->appliedDefaults[] = (string) $currentProperty;
                 }
             }
         } elseif (isset($schema->items) && LooseTypeCheck::isArray($value)) {

@@ -114,6 +114,23 @@ class DefaultPropertiesTest extends VeryBaseTestCase
                 '{"propertyTwo":"valueTwo"}',
                 Constraint::CHECK_MODE_ONLY_REQUIRED_DEFAULTS
             ],
+            'nested default of a property numerically equal to one set from a default' => [
+                '{"1e1":{"b":1}}',
+                '{"properties": {"10": {"default": 1}, "1e1": {"properties": {"a": {"default": 5}}}}}',
+                '{"1e1":{"b":1,"a":5},"10":1}'
+            ],
+            'property numerically equal to a required one is not required' => [
+                '{"1e1":2}',
+                '{"properties": {"10": {"default": 1}}, "required": ["1e1"]}',
+                '{"1e1":2}',
+                Constraint::CHECK_MODE_ONLY_REQUIRED_DEFAULTS
+            ],
+            'required property with a numeric name' => [
+                '{}',
+                '{"properties": {"10": {"default": 1}}, "required": ["10"]}',
+                '{"10":1}',
+                Constraint::CHECK_MODE_ONLY_REQUIRED_DEFAULTS
+            ],
             [// #15 infinite recursion via $ref (object)
                 '{}',
                 '{"properties":{"propertyOne": {"$ref": "#","default": "valueOne"}}, "default": {}}',
@@ -208,6 +225,17 @@ class DefaultPropertiesTest extends VeryBaseTestCase
         $input = json_decode($input, true);
 
         self::testValidCases($input, $schema, $expectOutput, $checkMode);
+    }
+
+    /**
+     * Only for objects, defaults are not written to such properties of associative arrays
+     *
+     * @testWith ["{\"properties\": {\"10\": {\"default\": 1}}, \"patternProperties\": {\"e\": {\"properties\": {\"a\": {\"default\": 5}}}}}"]
+     *           ["{\"properties\": {\"10\": {\"default\": 1}}, \"additionalProperties\": {\"properties\": {\"a\": {\"default\": 5}}}}"]
+     */
+    public function testNestedDefaultOfAPropertyNumericallyEqualToOneSetFromADefault(string $schema): void
+    {
+        $this->testValidCases('{"1e1":{"b":1}}', $schema, '{"1e1":{"b":1,"a":5},"10":1}');
     }
 
     public function testNoModificationViaReferences(): void
