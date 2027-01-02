@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace JsonSchema\Tests\Constraints;
 
 use JsonSchema\Constraints\Constraint;
+use JsonSchema\Constraints\Factory;
 use JsonSchema\DraftIdentifiers;
+use JsonSchema\Exception\UnresolvableJsonPointerException;
+use JsonSchema\SchemaStorage;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
@@ -77,6 +80,97 @@ class FailFastTest extends TestCase
 
         $validator->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
         self::assertCount(2, $validator->getErrors());
+    }
+
+    /**
+     * @dataProvider provideDialects
+     */
+    public function testFailFastDoesNotAffectTheNextValidationAfterAnEarlyExit(string $dialect): void
+    {
+        $factory = new Factory(null, null, Constraint::CHECK_MODE_STRICT);
+        $validator = new Validator($factory);
+        $data = 1;
+        $booleanSchema = true;
+        $validator->validate($data, $booleanSchema, Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_FAIL_FAST);
+        self::assertSame(Constraint::CHECK_MODE_STRICT, $factory->getConfig());
+
+        $brokenSchema = (object) ['$schema' => $dialect, '$ref' => '#/missing'];
+        try {
+            $validator->validate($data, $brokenSchema, Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_FAIL_FAST);
+            self::fail('The $ref must not be resolved');
+        } catch (UnresolvableJsonPointerException $e) {
+            self::assertSame(Constraint::CHECK_MODE_STRICT, $factory->getConfig());
+        }
+    }
+
+    /**
+     * The $ref cannot be resolved, so the validation throws if the rest of a failed schema is evaluated
+     *
+     * @dataProvider provideSchemasWithASkippedRest
+     */
+    public function testTheRestOfAFailedSchemaIsSkipped(string $dialect, string $schema): void
+    {
+        self::assertSame([], $this->validate($dialect, $schema, '{"a": 1}', Constraint::CHECK_MODE_STRICT));
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function provideSchemasWithASkippedRest(): \Generator
+    {
+        $failing = '{"type": "string", "allOf": [{"$ref": "#/missing"}]}';
+        foreach (self::provideDialects() as $dialectName => [$dialect]) {
+            yield $dialectName . ': not' => [$dialect, '{"not": ' . $failing . '}'];
+            yield $dialectName . ': nested in not' => [$dialect, '{"not": {"allOf": [' . $failing . ']}}'];
+            yield $dialectName . ': anyOf' => [$dialect, '{"anyOf": [' . $failing . ', true]}'];
+            yield $dialectName . ': oneOf' => [$dialect, '{"oneOf": [' . $failing . ', true]}'];
+            if ($dialect !== DraftIdentifiers::DRAFT_6) {
+                yield $dialectName . ': if' => [$dialect, '{"if": ' . $failing . ', "then": false}'];
+            }
+        }
+    }
+
+    /**
+     * @dataProvider provideNestedKeywords
+     */
+    public function testTheCostOfInvalidDataDoesNotMultiplyWithTheDepth(string $dialect, string $keyword): void
+    {
+        $schemaStorage = new class() extends SchemaStorage {
+            /** @var int */
+            public $resolvedRefs = 0;
+
+            public function resolveRefSchema($refSchema, $resolveStack = [])
+            {
+                if (is_object($refSchema) && property_exists($refSchema, '$ref')) {
+                    $this->resolvedRefs++;
+                }
+
+                return parent::resolveRefSchema($refSchema, $resolveStack);
+            }
+        };
+        $schema = json_decode('{"' . $keyword . '": [{"type": "null"}, {"type": "object", "properties": {"n": {"$ref": "#"}}}]}');
+        $schema->{'$schema'} = $dialect;
+        $data = 'invalid';
+        $depth = 20;
+        for ($i = 0; $i < $depth; $i++) {
+            $data = (object) ['n' => $data];
+        }
+
+        (new Validator(new Factory($schemaStorage)))->validate($data, $schema, Constraint::CHECK_MODE_STRICT);
+
+        // once to find out that the data is invalid and once to collect the errors
+        self::assertSame(2 * $depth, $schemaStorage->resolvedRefs);
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function provideNestedKeywords(): \Generator
+    {
+        foreach (self::provideDialects() as $dialectName => [$dialect]) {
+            yield $dialectName . ': anyOf' => [$dialect, 'anyOf'];
+            yield $dialectName . ': oneOf' => [$dialect, 'oneOf'];
+        }
     }
 
     /**

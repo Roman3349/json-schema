@@ -56,6 +56,21 @@ class Validator extends BaseConstraint
             $this->factory->setConfig($checkMode);
         }
 
+        try {
+            return $this->validateAgainstSchema($value, $schema);
+        } finally {
+            $this->factory->setConfig($initialCheckMode);
+        }
+    }
+
+    /**
+     * @param mixed $value
+     * @param mixed $schema
+     *
+     * @phpstan-return int-mask-of<Validator::ERROR_*>
+     */
+    private function validateAgainstSchema(&$value, $schema): int
+    {
         // add provided schema to SchemaStorage with internal URI to allow internal $ref resolution
         $schemaURI = SchemaStorage::INTERNAL_PROVIDED_SCHEMA_URI;
         if (LooseTypeCheck::propertyExists($schema, 'id')) {
@@ -102,8 +117,6 @@ class Validator extends BaseConstraint
         } finally {
             $evaluationState->failFast = $previousFailFast;
         }
-
-        $this->factory->setConfig($initialCheckMode);
 
         $errors = array_unique($validator->getErrors(), SORT_REGULAR);
         // A single keyword, e.g. required or allOf, can add several errors

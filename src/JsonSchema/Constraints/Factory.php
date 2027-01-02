@@ -212,6 +212,38 @@ class Factory
         $this->getEvaluationState()->failFast = $previous;
     }
 
+    /**
+     * Whether the errors of a failed anyOf or oneOf are being collected, and not only the validity is needed
+     *
+     * @internal
+     */
+    public function isCollectingErrors(): bool
+    {
+        return $this->getEvaluationState()->collectingErrors && !$this->isFailFast();
+    }
+
+    /**
+     * Returns the previous state, to be passed to stopCollectingErrors()
+     *
+     * @internal
+     */
+    public function startCollectingErrors(): bool
+    {
+        $evaluationState = $this->getEvaluationState();
+        $previous = $evaluationState->collectingErrors;
+        $evaluationState->collectingErrors = true;
+
+        return $previous;
+    }
+
+    /**
+     * @internal
+     */
+    public function stopCollectingErrors(bool $previous): void
+    {
+        $this->getEvaluationState()->collectingErrors = $previous;
+    }
+
     public function getUriRetriever(): UriRetrieverInterface
     {
         return $this->uriRetriever;

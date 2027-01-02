@@ -18,4 +18,11 @@ class EvaluationState
      * @var bool
      */
     public $failFast = false;
+
+    /**
+     * Whether the errors of a failed anyOf or oneOf are being collected by evaluating its branches once more
+     *
+     * @var bool
+     */
+    public $collectingErrors = false;
 }

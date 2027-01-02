@@ -30,7 +30,9 @@ class OneOfConstraint implements ConstraintInterface
 
         // Only the validity of each branch is needed to know whether exactly one of them matches. The errors of
         // the branches are collected afterwards, by evaluating them once more, only if the oneOf fails.
-        $previousFailFast = $this->factory->startFailFast();
+        // While the errors of an outer schema are collected, the branches are evaluated only once, as the cost would
+        // multiply with each nested oneOf otherwise.
+        $previousFailFast = $this->factory->isCollectingErrors() ? null : $this->factory->startFailFast();
         if ($previousFailFast !== null) {
             $matchedSchema = 0;
             try {
@@ -57,6 +59,21 @@ class OneOfConstraint implements ConstraintInterface
             }
         }
 
+        $wasCollectingErrors = $this->factory->startCollectingErrors();
+        try {
+            $this->checkBranches($value, $schema, $path, $i);
+        } finally {
+            $this->factory->stopCollectingErrors($wasCollectingErrors);
+        }
+    }
+
+    /**
+     * @param mixed $value
+     * @param mixed $schema
+     * @param mixed $i
+     */
+    private function checkBranches(&$value, $schema, ?JsonPointer $path, $i): void
+    {
         $matchedSchema = 0;
         foreach ($schema->oneOf as $oneOfSchema) {
             $schemaConstraint = $this->factory->createInstanceFor('schema');
