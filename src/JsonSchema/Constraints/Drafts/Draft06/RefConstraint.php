@@ -23,7 +23,7 @@ class RefConstraint implements ConstraintInterface
 
     public function check(&$value, $schema = null, ?JsonPointer $path = null, $i = null): void
     {
-        if (!property_exists($schema, '$ref')) {
+        if (!property_exists($schema, '$ref') || !is_string($schema->{'$ref'})) {
             return;
         }
 

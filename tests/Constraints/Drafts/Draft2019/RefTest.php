@@ -8,6 +8,7 @@ use JsonSchema\Constraints\Constraint;
 use JsonSchema\Constraints\Drafts\Draft2019\Factory;
 use JsonSchema\DraftIdentifiers;
 use JsonSchema\Exception\UnresolvableJsonPointerException;
+use JsonSchema\SchemaStorage;
 use JsonSchema\SchemaStorageInterface;
 use JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -98,6 +99,8 @@ class RefTest extends TestCase
         return [
             'infinite' => ['{"$ref": "#/$defs/a", "$defs": {"a": {"$ref": "#/$defs/b", "maximum": 3}, "b": {"$ref": "#/$defs/a", "minimum": 1}}}'],
             'infinite after the first schema' => ['{"$ref": "#/$defs/a", "$defs": {"a": {"$ref": "#/$defs/b"}, "b": {"$ref": "#/$defs/b"}}}'],
+            'infinite through the whole document' => ['{"$ref": "#/$defs/a", "$defs": {"a": {"$ref": "#", "maximum": 3}}}'],
+            'infinite reference to itself' => ['{"$ref": "#"}'],
             'unresolvable' => ['{"$ref": "#/$defs/a", "$defs": {"a": {"$ref": "#/$defs/missing", "maximum": 3}}}'],
         ];
     }
@@ -110,6 +113,41 @@ class RefTest extends TestCase
         $schemaStorage->expects(self::once())->method('resolveRefSchema')->with($schema)->willReturn($resolvedSchema);
 
         self::assertSame($resolvedSchema, (new Factory($schemaStorage))->resolveRefTarget($schema));
+    }
+
+    public function testOverriddenResolveRefIsUsed(): void
+    {
+        $schemaStorage = new class() extends SchemaStorage {
+            public function resolveRef(string $ref, $resolveStack = [])
+            {
+                return $ref === 'app://name' ? (object) ['type' => 'string'] : parent::resolveRef($ref, $resolveStack);
+            }
+        };
+
+        self::assertEquals(
+            (object) ['type' => 'string'],
+            (new Factory($schemaStorage))->resolveRefTarget((object) ['$ref' => 'app://name'])
+        );
+    }
+
+    /**
+     * @dataProvider provideDialects
+     */
+    public function testRefThatIsNotAStringIsIgnored(string $dialect): void
+    {
+        self::assertSame([], $this->validate($dialect, '{"properties": {"a": {"$ref": 5}}}', '{"a": 5}'));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideDialects(): array
+    {
+        return [
+            'Draft-06' => [DraftIdentifiers::DRAFT_6],
+            'Draft-07' => [DraftIdentifiers::DRAFT_7],
+            'Draft 2019-09' => [DraftIdentifiers::DRAFT_2019_09],
+        ];
     }
 
     /**

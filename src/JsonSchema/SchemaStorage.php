@@ -191,26 +191,65 @@ class SchemaStorage implements SchemaStorageInterface
      * Returns the schema a $ref points to, without following the $ref of that schema
      *
      * Since draft 2019-09 the keywords next to a $ref apply as well, so each schema in a chain of
-     * references has to be evaluated, not only the last one.
+     * references has to be evaluated, not only the last one. A subclass with its own resolving of
+     * references can only resolve the whole chain.
+     *
+     * @throws UnresolvableJsonPointerException if the chain is infinite or cannot be resolved
      *
      * @return mixed
      */
     public function resolveRefTarget(object $schema)
     {
-        if (!property_exists($schema, '$ref') || !is_string($schema->{'$ref'})) {
-            return $schema;
+        $ref = $this->getReference($schema);
+        if ($ref === null || $this->hasOwnReferenceResolving()) {
+            return $this->resolveRefSchema($schema);
         }
 
-        $target = $this->findReferencedSchema($schema->{'$ref'}, [$schema]);
-
-        if (is_object($target) && property_exists($target, '$ref') && is_string($target->{'$ref'})) {
-            // follow the whole chain, which throws if it is infinite or cannot be resolved
-            $this->resolveRefSchema($schema);
-
-            return $target;
+        $target = $this->findReferencedSchema($ref, [$schema]);
+        $ref = $this->getReference($target);
+        if ($ref === null) {
+            return $this->resolveRefSchema($schema);
         }
 
-        return $this->resolveRefSchema($target);
+        // follow the whole chain, also through whole documents, where resolveRef() stops
+        $resolveStack = [$schema];
+        $next = $target;
+        while ($ref !== null) {
+            if (in_array($next, $resolveStack, true)) {
+                throw new UnresolvableJsonPointerException(sprintf(
+                    'Dereferencing a pointer to %s results in an infinite loop',
+                    $ref
+                ));
+            }
+            $resolveStack[] = $next;
+            $next = $this->findReferencedSchema($ref, $resolveStack);
+            $ref = $this->getReference($next);
+        }
+
+        return $target;
+    }
+
+    /**
+     * @param mixed $schema
+     */
+    private function getReference($schema): ?string
+    {
+        if (!is_object($schema) || !property_exists($schema, '$ref') || !is_string($schema->{'$ref'})) {
+            return null;
+        }
+
+        return $schema->{'$ref'};
+    }
+
+    private function hasOwnReferenceResolving(): bool
+    {
+        foreach (['resolveRef', 'resolveRefSchema'] as $method) {
+            if ((new \ReflectionMethod($this, $method))->getDeclaringClass()->getName() !== self::class) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
