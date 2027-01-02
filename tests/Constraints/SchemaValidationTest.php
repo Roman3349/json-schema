@@ -155,6 +155,25 @@ class SchemaValidationTest extends TestCase
         $this->assertSame([], $v->getErrors());
     }
 
+    /**
+     * @testWith ["http://example.com/schema", true]
+     *           ["http://example.com/schema#", true]
+     *           ["#foo", false]
+     *           ["http://example.com/schema#foo", false]
+     */
+    public function testIdWithANonEmptyFragmentIsInvalidInDraft201909(string $id, bool $expectedValid): void
+    {
+        foreach ([Constraint::CHECK_MODE_NORMAL, Constraint::CHECK_MODE_STRICT] as $checkMode) {
+            $input = 'b';
+            $schema = (object) ['$schema' => DraftIdentifiers::DRAFT_2019_09, '$defs' => (object) ['a' => (object) ['$id' => $id]]];
+
+            $v = new Validator();
+            $v->validate($input, $schema, Constraint::CHECK_MODE_VALIDATE_SCHEMA | $checkMode);
+
+            $this->assertSame($expectedValid, $v->isValid());
+        }
+    }
+
     public function testInvalidSchemaExceptionInStrictMode(): void
     {
         $this->expectException(\JsonSchema\Exception\InvalidSchemaException::class);
