@@ -394,9 +394,6 @@ class JsonSchemaTestSuiteTest extends TestCase
             '[draft7/optional/non-schemas.json]: $id inside an unknown keyword is not a real identifier: type matches non-schema in third anyOf is expected to be invalid',
             '[draft2019-09/optional/non-schemas.json]: $id inside an unknown keyword is not a real identifier ($defs): type matches second anyOf, which has a real schema in it is expected to be valid',
             '[draft2019-09/optional/non-schemas.json]: $id inside an unknown keyword is not a real identifier ($defs): type matches non-schema in third anyOf is expected to be invalid',
-            // Format idn-email: an address literal is not accepted as the domain
-            '[draft7/format-idn-email.json]: validation of an internationalized e-mail addresses: a non-ASCII local part with an IPv6-address-literal is valid is expected to be valid',
-            '[draft2019-09/format-idn-email.json]: validation of an internationalized e-mail addresses: a non-ASCII local part with an IPv6-address-literal is valid is expected to be valid',
             // Format hostname: overall length and A-label (punycode) validation are not implemented
             '[draft3/format-host-name.json]: validation of host names: exceeds maximum overall length (256) is expected to be invalid',
             '[draft4/format-hostname.json]: validation of host names: exceeds maximum overall length (256) is expected to be invalid',
