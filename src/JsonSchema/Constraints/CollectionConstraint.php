@@ -71,6 +71,14 @@ class CollectionConstraint extends Constraint
             return;
         }
 
+        if ($schema->items === false) {
+            foreach (array_keys($value) as $k) {
+                $this->addError(ConstraintError::FALSE(), $this->incrementPath($path, $k));
+            }
+
+            return;
+        }
+
         if (is_object($schema->items)) {
             // just one type definition for the whole array
             foreach ($value as $k => &$v) {
