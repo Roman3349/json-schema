@@ -84,6 +84,20 @@ JSON
     }
 
     /**
+     * The meta-schema applies the regex format to pattern
+     */
+    public function testPatternWithAnEcmaPropertyEscapePassesTheSchemaValidation(): void
+    {
+        $schema = json_decode('{"$schema": "http://json-schema.org/draft-04/schema#", "pattern": "^\\\\p{Letter}+$"}', false);
+        $value = 'čaj';
+
+        $validator = new Validator();
+        $validator->validate($value, $schema, Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_VALIDATE_SCHEMA);
+
+        self::assertSame([], $validator->getErrors());
+    }
+
+    /**
      * @dataProvider provideTrailingNewlineCases
      */
     public function testDollarOnlyMatchesAtTheEndOfTheInput(string $schema, string $data, bool $expectedToBeValid): void

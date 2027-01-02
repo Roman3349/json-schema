@@ -63,6 +63,7 @@ class FormatConstraintTest extends VeryBaseTestCase
     public function getValidFormats(): Generator
     {
         yield 'Date-time format with value containing high-precision fractional seconds' => ['2020-01-01T12:00:02.0000001Z', 'date-time'];
+        yield 'Regex format with an ECMA property escape' => ['^\p{Letter}+$', 'regex'];
         yield 'URI template format with non-Latin literal' => ['http://例え.jp/π/{term}', 'uri-template'];
     }
 }
