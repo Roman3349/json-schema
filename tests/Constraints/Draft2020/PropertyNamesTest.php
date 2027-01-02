@@ -74,6 +74,34 @@ class PropertyNamesTest extends TestCase
         (new Validator())->validate($value, $schema, Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_EXCEPTIONS);
     }
 
+    public function testErrorPointsToTheObjectWithThePropertyName(): void
+    {
+        $schema = json_decode(sprintf('{"$schema": "%s", "properties": {"headers": {"propertyNames": {"pattern": "^[a-z-]+$"}}}}', DraftIdentifiers::DRAFT_2020_12), false);
+        $value = json_decode('{"headers": {"content-type": "text/html", "X_Token": "abc"}}', false);
+
+        $validator = new Validator();
+        $validator->validate($value, $schema, Constraint::CHECK_MODE_STRICT);
+
+        self::assertCount(1, $validator->getErrors());
+        self::assertSame('/headers', $validator->getErrors()[0]['pointer']);
+        self::assertSame('headers', $validator->getErrors()[0]['property']);
+        self::assertSame('X_Token', $validator->getErrors()[0]['constraint']['params']['name']);
+    }
+
+    /**
+     * The meta-schema applies the regex format to the names of patternProperties by propertyNames
+     */
+    public function testPatternPropertiesWithAnEcmaPropertyEscapePassTheSchemaValidation(): void
+    {
+        $schema = json_decode(sprintf('{"$schema": "%s", "patternProperties": {"^\\\\p{Letter}+$": {"type": "integer"}}}', DraftIdentifiers::DRAFT_2020_12), false);
+        $value = json_decode('{"čaj": 1}', false);
+
+        $validator = new Validator();
+        $validator->validate($value, $schema, Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_VALIDATE_SCHEMA | Constraint::CHECK_MODE_FORMAT_ASSERTION);
+
+        self::assertSame([], $validator->getErrors());
+    }
+
     public function testRangeKeywordsIgnoreNumericStrings(): void
     {
         $schema = json_decode(sprintf('{"$schema": "%s", "minimum": 10, "maximum": 1, "exclusiveMinimum": 5, "exclusiveMaximum": 5}', DraftIdentifiers::DRAFT_2020_12), false);

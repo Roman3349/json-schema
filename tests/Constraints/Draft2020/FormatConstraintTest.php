@@ -86,6 +86,7 @@ class FormatConstraintTest extends VeryBaseTestCase
     {
         yield 'Date-time format with value containing high-precision fractional seconds' => ['2020-01-01T12:00:02.0000001Z', 'date-time'];
         yield 'UUID format' => ['2eb8aa08-aa98-11ea-b4aa-73b441d16380', 'uuid'];
+        yield 'Regex format with an ECMA property escape' => ['^\p{Letter}+$', 'regex'];
         yield 'URI template format with non-Latin literal' => ['http://例え.jp/π/{term}', 'uri-template'];
         yield 'IRI format with non-Latin characters' => ['http://例え.jp/π?q=日本#frag', 'iri'];
         yield 'IRI reference format with long path' => ['/' . str_repeat('π', 100000), 'iri-reference'];
